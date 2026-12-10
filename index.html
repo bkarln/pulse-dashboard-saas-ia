@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>PULSE — Dashboard SaaS de IA</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#060913;--bg2:#0B1020;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.08);--border:rgba(255,255,255,.09);--text:#F1F5FF;--muted:#94A3C8;--vio:#8B5CF6;--cyan:#22D3EE;--green:#34D399;--amber:#FBBF24}
+[data-theme="light"]{--bg:#EEF2FF;--bg2:#E0E7FF;--card:rgba(255,255,255,.72);--card2:rgba(255,255,255,.9);--border:rgba(15,23,42,.09);--text:#0F172A;--muted:#64748B}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+.font-display{font-family:Sora,sans-serif}.mono{font-family:"JetBrains Mono",monospace}
+.glass{background:var(--card);border:1px solid var(--border);backdrop-filter:blur(18px);border-radius:20px}
+.glass:hover{border-color:rgba(139,92,246,.35)}
+.blob{position:fixed;border-radius:9999px;filter:blur(90px);opacity:.28;pointer-events:none;z-index:0}
+.navbtn{min-height:44px;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:12px;font-weight:600;font-size:14px;color:var(--muted);border:1px solid transparent;background:transparent;cursor:pointer}
+.navbtn.active{background:linear-gradient(90deg,rgba(139,92,246,.22),rgba(34,211,238,.12));color:var(--text);border-color:rgba(139,92,246,.35)}
+.chip{min-height:36px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.chip.active{background:#8B5CF6;color:white;border-color:#8B5CF6}
+.section{display:none}.section.active{display:block}
+.agent-body{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.4,0,.2,1),opacity .4s;opacity:0}
+.agent-card.expanded .agent-body{max-height:260px;opacity:1}
+.agent-card.expanded .chev{transform:rotate(180deg)} .chev{transition:.3s}
+.toggle{width:52px;height:28px;border-radius:999px;background:#334155;position:relative;cursor:pointer;flex-shrink:0;border:none}
+.toggle:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:white;transition:.25s}
+.toggle.on{background:#8B5CF6}.toggle.on:after{left:27px}
+input[type=range]{accent-color:#8B5CF6;width:100%}
+select,input[type=text]{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 12px;min-height:44px}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;border-radius:999px}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}} .live{animation:pulseDot 1.6s infinite}
+@keyframes flow{to{stroke-dashoffset:-20}} .flowline{stroke-dasharray:6 6;animation:flow 1s linear infinite}
+@media(max-width:860px){#sidebar{display:none}#mobileNav{display:flex!important}}
+/* Layout fallback — garante a estrutura mesmo se o CDN do Tailwind atrasar */
+#appShell{display:flex;min-height:100vh}
+#sidebar{width:260px;flex-shrink:0}
+#kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){#kpis{grid-template-columns:repeat(2,1fr)}}
+#toast{visibility:hidden}#toast.show{visibility:visible}
+main{flex:1;min-width:0}
+@media(min-width:861px){#mobileBrand{display:none!important}}
+</style>
+</head>
+<body>
+<div class="blob w-[420px] h-[420px] bg-violet-600 -top-20 -left-20"></div>
+<div class="blob w-[380px] h-[380px] bg-cyan-500 top-[40%] -right-32"></div>
+<div class="relative z-10 flex min-h-screen" id="appShell">
+<!-- SIDEBAR -->
+<aside id="sidebar" class="w-[260px] shrink-0 p-5 sticky top-0 h-screen flex flex-col gap-6 border-r" style="border-color:var(--border);background:rgba(6,9,19,.6);backdrop-filter:blur(20px)">
+<div class="flex items-center gap-3 px-1"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 grid place-items-center font-display font-800 text-white font-bold text-lg">◉</div><div><p class="font-display font-bold leading-none text-[19px] tracking-tight">PULSE</p><p class="text-[11px] tracking-[0.18em] uppercase" style="color:var(--muted)">AI Operations</p></div><span class="ml-auto flex items-center gap-1.5 text-[11px] font-bold text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 live"></span>LIVE</span></div>
+<nav aria-label="Principal" class="space-y-1.5" id="deskNav">
+<button class="navbtn active" data-target="overview">▦ &nbsp;Visão geral</button>
+<button class="navbtn" data-target="agents">◎ &nbsp;Agentes de IA <span class="ml-auto text-[11px] mono px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300">12</span></button>
+<button class="navbtn" data-target="metrics">↗ &nbsp;Métricas</button>
+<button class="navbtn" data-target="rag">⬡ &nbsp;Pipeline RAG</button>
+<button class="navbtn" data-target="settings">⚙ &nbsp;Configurações</button>
+</nav>
+<div class="glass p-4 mt-auto">
+<p class="text-xs font-bold tracking-widest uppercase text-violet-300">Uso de tokens</p>
+<p class="mono text-2xl font-bold mt-2">847K <span class="text-sm font-normal" style="color:var(--muted)">/ 1M</span></p>
+<div class="bar mt-3"><i style="width:84.7%;background:linear-gradient(90deg,#8B5CF6,#22D3EE)"></i></div>
+<p class="text-xs mt-2" style="color:var(--muted)">84,7% do plano Pro • renova em 9 dias</p>
+<button class="w-full mt-3 py-2.5 rounded-xl bg-white text-slate-900 text-sm font-bold">Fazer upgrade</button>
+</div>
+<div class="flex items-center gap-3 px-1"><div class="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 grid place-items-center font-display font-bold text-white text-sm shrink-0" aria-hidden="true">KB</div><div class="min-w-0"><p class="text-sm font-bold truncate">Karolaine B.</p><p class="text-xs truncate" style="color:var(--muted)">AI Engineer • Admin</p></div></div>
+</aside>
+
+<!-- MAIN -->
+<main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 pb-28 md:pb-8 max-w-[1180px] mx-auto w-full">
+<!-- Topbar -->
+<header class="flex flex-wrap items-center gap-3 mb-6">
+<div id="mobileBrand" class="flex items-center gap-3 md:hidden"><div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 grid place-items-center font-bold text-white">◉</div><span class="font-display font-bold text-lg">PULSE</span></div>
+<label class="flex-1 min-w-[180px] max-w-md flex items-center gap-2 glass !rounded-full px-4 py-1"><span style="color:var(--muted)">⌕</span><input id="globalSearch" type="text" placeholder="Buscar agente, métrica, documento…" class="!border-0 !bg-transparent flex-1 outline-none text-sm" style="background:transparent"></label>
+<div class="flex items-center gap-2 ml-auto">
+<select id="periodSel" aria-label="Período" class="text-sm font-semibold"><option>Últimas 24h</option><option>Últimos 7 dias</option><option>Últimos 30 dias</option></select>
+<button id="themeBtn" class="chip !rounded-full flex items-center gap-2" aria-label="Alternar tema">☾ <span class="hidden sm:inline">Tema</span></button>
+<button class="relative w-11 h-11 grid place-items-center glass !rounded-full" aria-label="Notificações">🔔<span class="absolute top-2 right-2.5 w-2 h-2 bg-rose-500 rounded-full"></span></button>
+<button id="newAgentBtn" class="px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold shadow-lg shadow-violet-600/30">+ Novo agente</button>
+</div>
+</header>
+
+<!-- OVERVIEW -->
+<section id="sec-overview" class="section active" aria-label="Visão geral">
+<div class="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 class="font-display text-[28px] sm:text-[36px] leading-[1.05] font-bold tracking-tight">Bom dia, Karolaine.<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-300">Seus agentes estão performando.</span></h1><p class="mt-2 text-sm" style="color:var(--muted)">Quarta, 9 de dezembro • 12 agentes ativos • 0 incidentes críticos nas últimas 24h</p></div><div class="flex gap-2"><button class="chip period-chip active" data-mult="1">Hoje</button><button class="chip period-chip" data-mult="1.6">7 dias</button><button class="chip period-chip" data-mult="2.4">30 dias</button></div></div>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpis">
+<article class="glass p-4 sm:p-5 kpi"><p class="text-[11px] font-bold tracking-widest uppercase" style="color:var(--muted)">Requisições</p><p class="mono text-[26px] sm:text-[32px] font-bold mt-1"><span class="count" data-base="48291">0</span></p><p class="text-xs font-bold text-emerald-400 mt-1">↑ 18,2% vs. ontem</p><svg viewBox="0 0 100 28" class="w-full h-7 mt-2"><polyline points="0,22 18,18 36,20 54,10 72,13 100,4" fill="none" stroke="#8B5CF6" stroke-width="2.5" stroke-linecap="round"/></svg></article>
+<article class="glass p-4 sm:p-5 kpi"><p class="text-[11px] font-bold tracking-widest uppercase" style="color:var(--muted)">Taxa de sucesso</p><p class="mono text-[26px] sm:text-[32px] font-bold mt-1"><span class="count" data-base="98.7" data-dec="1">0</span>%</p><p class="text-xs font-bold text-emerald-400 mt-1">↑ 0,4 p.p.</p><svg viewBox="0 0 100 28" class="w-full h-7 mt-2"><polyline points="0,16 20,14 40,15 60,9 80,11 100,6" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/></svg></article>
+<article class="glass p-4 sm:p-5 kpi"><p class="text-[11px] font-bold tracking-widest uppercase" style="color:var(--muted)">Latência média</p><p class="mono text-[26px] sm:text-[32px] font-bold mt-1"><span class="count" data-base="342">0</span><span class="text-base">ms</span></p><p class="text-xs font-bold text-emerald-400 mt-1">↓ 61ms mais rápido</p><svg viewBox="0 0 100 28" class="w-full h-7 mt-2"><polyline points="0,6 20,10 40,9 60,16 80,18 100,22" fill="none" stroke="#22D3EE" stroke-width="2.5" stroke-linecap="round"/></svg></article>
+<article class="glass p-4 sm:p-5 kpi"><p class="text-[11px] font-bold tracking-widest uppercase" style="color:var(--muted)">Custo estimado</p><p class="mono text-[26px] sm:text-[32px] font-bold mt-1">R$ <span class="count" data-base="1284" data-dec="0">0</span></p><p class="text-xs font-bold text-amber-400 mt-1">Dentro do orçamento</p><svg viewBox="0 0 100 28" class="w-full h-7 mt-2"><polyline points="0,20 20,16 40,18 60,12 80,14 100,10" fill="none" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/></svg></article>
+</div>
+
+<div class="grid lg:grid-cols-5 gap-4 mt-4">
+<article class="glass p-5 lg:col-span-3">
+<div class="flex items-center justify-between flex-wrap gap-2"><h2 class="font-display font-bold">Throughput de inferência</h2><div class="text-xs font-semibold" style="display:flex;gap:16px"><span style="display:flex;align-items:center;gap:6px"><i class="w-2.5 h-2.5 rounded-full bg-violet-500 inline-block"></i>GPT / Claude</span><span style="display:flex;align-items:center;gap:6px"><i class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></i>Embeddings</span></div></div>
+<svg viewBox="0 0 560 220" class="w-full mt-4" role="img" aria-label="Gráfico de throughput"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8B5CF6" stop-opacity=".35"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient></defs><g stroke="rgba(148,163,184,.15)"><line x1="0" y1="50" x2="560" y2="50"/><line x1="0" y1="110" x2="560" y2="110"/><line x1="0" y1="170" x2="560" y2="170"/></g><path id="areaPath" d="M0,170 C60,150 90,90 150,105 C210,120 240,55 310,70 C380,85 410,35 470,48 C510,56 540,30 560,22 L560,220 L0,220 Z" fill="url(#g1)"/><path id="linePath" d="M0,170 C60,150 90,90 150,105 C210,120 240,55 310,70 C380,85 410,35 470,48 C510,56 540,30 560,22" fill="none" stroke="#8B5CF6" stroke-width="3" stroke-linecap="round"/><path d="M0,195 C80,185 140,160 220,168 C300,176 360,140 440,148 C500,154 530,138 560,132" fill="none" stroke="#22D3EE" stroke-width="2.5" stroke-dasharray="1" opacity=".9"/></svg>
+<div class="text-[11px] mono" style="color:var(--muted);display:flex;justify-content:space-between;gap:8px"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span><span>agora</span></div>
+</article>
+<article class="glass p-5 lg:col-span-2">
+<h2 class="font-display font-bold mb-4">Atividade recente</h2>
+<ul class="space-y-4 text-sm" id="feed">
+<li class="flex gap-3"><span class="w-9 h-9 rounded-xl bg-emerald-500/15 grid place-items-center shrink-0">✓</span><div><p><b>Concierge RAG</b> respondeu 214 consultas</p><p class="text-xs" style="color:var(--muted)">há 4 min • precisão 96,1%</p></div></li>
+<li class="flex gap-3"><span class="w-9 h-9 rounded-xl bg-violet-500/15 grid place-items-center shrink-0">⬡</span><div><p><b>Indexação concluída</b> — 1.842 novos chunks</p><p class="text-xs" style="color:var(--muted)">há 22 min • base Qdrant</p></div></li>
+<li class="flex gap-3"><span class="w-9 h-9 rounded-xl bg-amber-500/15 grid place-items-center shrink-0">!</span><div><p><b>Extrator de faturas</b> com latência elevada</p><p class="text-xs" style="color:var(--muted)">há 1h • p95 em 1,2s</p></div></li>
+<li class="flex gap-3"><span class="w-9 h-9 rounded-xl bg-cyan-500/15 grid place-items-center shrink-0">↗</span><div><p><b>Deploy v2.4</b> do Agente de Vendas no ar</p><p class="text-xs" style="color:var(--muted)">há 2h • sem downtime</p></div></li>
+</ul>
+<button class="w-full mt-5 py-2.5 rounded-xl border text-sm font-bold" style="border-color:var(--border)" onclick="goTo('metrics')">Ver todas as métricas →</button>
+</article>
+</div>
+
+<div class="glass p-5 mt-4"><div class="flex items-center justify-between mb-4"><h2 class="font-display font-bold">Agentes em destaque</h2><button class="text-sm font-bold text-violet-400" onclick="goTo('agents')">Ver todos →</button></div>
+<div class="grid sm:grid-cols-3 gap-3" id="featuredAgents"></div></div>
+</section>
+
+<!-- AGENTS -->
+<section id="sec-agents" class="section" aria-label="Agentes de IA">
+<div class="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 class="font-display text-3xl font-bold">Agentes de IA</h1><p class="text-sm mt-1" style="color:var(--muted)">Clique em um card para expandir detalhes, modelo e ferramentas.</p></div></div>
+<div class="flex flex-wrap gap-2 mb-5" id="agentFilters"><button class="chip active" data-filter="all">Todos</button><button class="chip" data-filter="ativo">Ativos</button><button class="chip" data-filter="pausado">Pausados</button><button class="chip" data-filter="rag">RAG</button><button class="chip" data-filter="automacao">Automação</button></div>
+<div class="grid md:grid-cols-2 gap-4" id="agentGrid"></div>
+<p id="noAgents" class="hidden text-center py-10 text-sm" style="color:var(--muted)">Nenhum agente neste filtro.</p>
+</section>
+
+<!-- METRICS -->
+<section id="sec-metrics" class="section" aria-label="Métricas">
+<h1 class="font-display text-3xl font-bold mb-1">Métricas</h1><p class="text-sm mb-6" style="color:var(--muted)">Qualidade, custo e latência por modelo — últimos 30 dias.</p>
+<div class="grid lg:grid-cols-2 gap-4">
+<article class="glass p-5"><h3 class="font-display font-bold mb-5">Requisições por dia</h3><div class="flex items-end gap-2 h-44" id="barChart"></div><div class="flex justify-between text-[11px] mono mt-2" style="color:var(--muted)"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div></article>
+<article class="glass p-5"><h3 class="font-display font-bold mb-4">Distribuição por modelo</h3><div class="flex items-center gap-6 flex-wrap"><svg viewBox="0 0 120 120" class="w-[150px] h-[150px] -rotate-90"><circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16"/><circle cx="60" cy="60" r="48" fill="none" stroke="#8B5CF6" stroke-width="16" stroke-dasharray="301" stroke-dashoffset="105"/><circle cx="60" cy="60" r="48" fill="none" stroke="#22D3EE" stroke-width="16" stroke-dasharray="301" stroke-dashoffset="235" transform="rotate(235 60 60)"/></svg><ul class="space-y-3 text-sm flex-1 min-w-[160px]"><li class="flex justify-between"><span>● Claude Sonnet</span><b class="mono">42%</b></li><li class="flex justify-between"><span>● GPT-4o</span><b class="mono">26%</b></li><li class="flex justify-between"><span>● Embeddings</span><b class="mono">22%</b></li><li class="flex justify-between"><span>● Outros</span><b class="mono">10%</b></li></ul></div>
+<div class="mt-5 space-y-3 text-sm"><div><div class="flex justify-between mb-1"><span>Precisão das respostas</span><b>96,1%</b></div><div class="bar"><i style="width:96%;background:#34D399"></i></div></div><div><div class="flex justify-between mb-1"><span>Grounding (RAG)</span><b>91,4%</b></div><div class="bar"><i style="width:91%;background:#8B5CF6"></i></div></div><div><div class="flex justify-between mb-1"><span>Satisfação (CSAT)</span><b>88,0%</b></div><div class="bar"><i style="width:88%;background:#22D3EE"></i></div></div></div></article>
+</div>
+<article class="glass p-5 mt-4 overflow-hidden"><h3 class="font-display font-bold mb-4">Latência por endpoint (p95)</h3><div class="space-y-3" id="latencyList"></div></article>
+</section>
+
+<!-- RAG -->
+<section id="sec-rag" class="section" aria-label="Pipeline RAG">
+<h1 class="font-display text-3xl font-bold mb-1">Pipeline RAG</h1><p class="text-sm mb-6" style="color:var(--muted)">Do documento bruto à resposta fundamentada — acompanhe cada etapa ao vivo.</p>
+<div class="glass p-5 sm:p-7">
+<div class="flex flex-wrap items-center gap-3 mb-6"><input id="ragQuery" type="text" value="Qual é a política de reembolso para planos anuais?" class="flex-1 min-w-[220px] text-sm"><button id="runRag" class="px-5 py-3 rounded-full bg-violet-600 text-white font-bold text-sm shadow-lg shadow-violet-600/30">▶ Executar pipeline</button></div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3" id="ragSteps">
+<div class="rag-step glass !rounded-2xl p-4" data-step="0"><p class="text-2xl">📥</p><h4 class="font-bold text-sm mt-2">1. Ingestão</h4><p class="text-xs mt-1" style="color:var(--muted)">PDFs, Notion, site e APIs</p><p class="mono text-xs mt-3 rag-status" style="color:var(--muted)">aguardando</p></div>
+<div class="rag-step glass !rounded-2xl p-4" data-step="1"><p class="text-2xl">✂️</p><h4 class="font-bold text-sm mt-2">2. Chunking</h4><p class="text-xs mt-1" style="color:var(--muted)">512 tokens • overlap 64</p><p class="mono text-xs mt-3 rag-status" style="color:var(--muted)">aguardando</p></div>
+<div class="rag-step glass !rounded-2xl p-4" data-step="2"><p class="text-2xl">🧬</p><h4 class="font-bold text-sm mt-2">3. Embedding</h4><p class="text-xs mt-1" style="color:var(--muted)">text-embedding-3 • 1536d</p><p class="mono text-xs mt-3 rag-status" style="color:var(--muted)">aguardando</p></div>
+<div class="rag-step glass !rounded-2xl p-4" data-step="3"><p class="text-2xl">🔍</p><h4 class="font-bold text-sm mt-2">4. Busca vetorial</h4><p class="text-xs mt-1" style="color:var(--muted)">Qdrant • top-k 8 • rerank</p><p class="mono text-xs mt-3 rag-status" style="color:var(--muted)">aguardando</p></div>
+<div class="rag-step glass !rounded-2xl p-4" data-step="4"><p class="text-2xl">✦</p><h4 class="font-bold text-sm mt-2">5. Geração</h4><p class="text-xs mt-1" style="color:var(--muted)">Resposta com citações</p><p class="mono text-xs mt-3 rag-status" style="color:var(--muted)">aguardando</p></div>
+</div>
+<svg viewBox="0 0 800 20" class="w-full hidden lg:block mt-1"><line x1="10" y1="10" x2="790" y2="10" stroke="#8B5CF6" stroke-width="2" class="flowline" opacity=".5"/></svg>
+<div id="ragAnswer" class="hidden mt-6 p-5 rounded-2xl border border-violet-500/30 bg-violet-500/10"><p class="text-xs font-bold tracking-widest uppercase text-violet-300 mb-2">Resposta gerada • grounding 94%</p><p class="text-sm leading-relaxed">Planos anuais têm reembolso integral em até 30 dias após a contratação. Entre 31 e 90 dias, o reembolso é proporcional aos meses não utilizados, descontada a taxa de ativação. <span class="mono text-xs px-1.5 py-0.5 rounded bg-white/10">[doc: politica-comercial.pdf · p.12]</span> <span class="mono text-xs px-1.5 py-0.5 rounded bg-white/10">[faq-planos · §4.2]</span></p><div class="flex gap-4 mt-3 text-xs mono" style="color:var(--muted)"><span>⏱ 842ms total</span><span>◈ 1.204 tokens</span><span>◎ 8 chunks recuperados</span></div></div>
+</div>
+<div class="grid sm:grid-cols-3 gap-4 mt-4"><article class="glass p-5 text-center"><p class="mono text-3xl font-bold">128.4K</p><p class="text-xs mt-1" style="color:var(--muted)">chunks indexados</p></article><article class="glass p-5 text-center"><p class="mono text-3xl font-bold">342<span class="text-base">ms</span></p><p class="text-xs mt-1" style="color:var(--muted)">tempo médio de recuperação</p></article><article class="glass p-5 text-center"><p class="mono text-3xl font-bold">91,4%</p><p class="text-xs mt-1" style="color:var(--muted)">grounding médio</p></article></div>
+</section>
+
+<!-- SETTINGS -->
+<section id="sec-settings" class="section" aria-label="Configurações">
+<h1 class="font-display text-3xl font-bold mb-1">Configurações</h1><p class="text-sm mb-6" style="color:var(--muted)">Preferências do workspace — alterações valem só nesta sessão de demonstração.</p>
+<div class="grid lg:grid-cols-2 gap-4">
+<article class="glass p-5"><h3 class="font-display font-bold mb-4">Modelo &amp; comportamento</h3>
+<label class="block text-sm font-semibold mb-1.5">Modelo padrão</label><select class="w-full mb-4"><option>Claude Sonnet 4.5</option><option>GPT-4o</option><option>Gemini 2.5 Pro</option></select>
+<label class="block text-sm font-semibold mb-1.5">Temperatura — <span id="tempVal" class="mono text-violet-400">0,7</span></label><input type="range" id="tempRange" min="0" max="100" value="70"><p class="text-xs flex justify-between" style="color:var(--muted)"><span>Preciso</span><span>Criativo</span></p>
+<div class="space-y-4 mt-5">
+<div class="flex items-center justify-between gap-4"><div><p class="font-semibold text-sm">Streaming de respostas</p><p class="text-xs" style="color:var(--muted)">Exibe tokens conforme são gerados</p></div><button class="toggle on" data-toggle aria-label="Streaming"></button></div>
+<div class="flex items-center justify-between gap-4"><div><p class="font-semibold text-sm">Rerank automático</p><p class="text-xs" style="color:var(--muted)">Reordena chunks por relevância</p></div><button class="toggle on" data-toggle aria-label="Rerank"></button></div>
+<div class="flex items-center justify-between gap-4"><div><p class="font-semibold text-sm">Logs detalhados</p><p class="text-xs" style="color:var(--muted)">Registra prompts e respostas completas</p></div><button class="toggle" data-toggle aria-label="Logs"></button></div>
+</div></article>
+<article class="glass p-5"><h3 class="font-display font-bold mb-4">Workspace &amp; acesso</h3>
+<label class="block text-sm font-semibold mb-1.5">Nome do workspace</label><input type="text" value="MIAU — AI Ops" class="w-full mb-4">
+<label class="block text-sm font-semibold mb-1.5">Região dos dados</label><select class="w-full mb-4"><option>São Paulo (sa-east-1)</option><option>Virgínia (us-east-1)</option><option>Frankfurt (eu-central-1)</option></select>
+<div class="space-y-4">
+<div class="flex items-center justify-between gap-4"><div><p class="font-semibold text-sm">Autenticação em 2 fatores</p><p class="text-xs" style="color:var(--muted)">Obrigatória para administradores</p></div><button class="toggle on" data-toggle aria-label="2FA"></button></div>
+<div class="flex items-center justify-between gap-4"><div><p class="font-semibold text-sm">Alertas por e-mail</p><p class="text-xs" style="color:var(--muted)">Incidentes e limites de uso</p></div><button class="toggle on" data-toggle aria-label="Alertas"></button></div>
+<div class="flex items-center justify-between gap-4"><div><p class="font-semibold text-sm">Modo de manutenção</p><p class="text-xs" style="color:var(--muted)">Pausa todos os agentes</p></div><button class="toggle" data-toggle aria-label="Manutenção"></button></div>
+</div>
+<div class="mt-6 p-4 rounded-xl bg-violet-500/10 border border-violet-500/25 flex items-center justify-between gap-3 flex-wrap"><div><p class="font-bold text-sm">Chave de API</p><p class="mono text-xs" style="color:var(--muted)">pulse_live_••••••••••••4f2a</p></div><button id="copyKey" class="px-4 py-2 rounded-full bg-white text-slate-900 text-sm font-bold min-h-[40px]">Copiar</button></div>
+<p id="copyMsg" class="text-xs text-emerald-400 mt-2 h-4"></p>
+</article>
+</div>
+</section>
+<footer class="mt-10 text-center text-xs pb-4" style="color:var(--muted)">PULSE — dashboard de demonstração para portfólio • Dados ilustrativos de produto</footer>
+</main>
+</div>
+
+<!-- Mobile nav -->
+<nav id="mobileNav" style="display:none" class="fixed bottom-0 left-0 right-0 z-50 px-3 pt-2 border-t" aria-label="Navegação móvel"><div class="glass !rounded-2xl flex justify-around py-1.5" style="padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))">
+<button class="navbtn active !w-auto flex-col !gap-0.5 !px-3 text-[10px]" data-target="overview">▦<span>Visão</span></button>
+<button class="navbtn !w-auto flex-col !gap-0.5 !px-3 text-[10px]" data-target="agents">◎<span>Agentes</span></button>
+<button class="navbtn !w-auto flex-col !gap-0.5 !px-3 text-[10px]" data-target="metrics">↗<span>Métricas</span></button>
+<button class="navbtn !w-auto flex-col !gap-0.5 !px-3 text-[10px]" data-target="rag">⬡<span>RAG</span></button>
+<button class="navbtn !w-auto flex-col !gap-0.5 !px-3 text-[10px]" data-target="settings">⚙<span>Config</span></button>
+</div></nav>
+
+<!-- Toast -->
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[60] px-5 py-3 rounded-full bg-violet-600 text-white text-sm font-bold shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-3">Agente criado</div>
+
+<script>
+var agents=[
+{n:"Concierge RAG",d:"Atendimento com base de conhecimento e citações",s:"ativo",t:"rag",m:"Claude Sonnet 4.5",req:"18,2K",acc:"96,1%",tools:"Qdrant · Notion · Zendesk",icon:"💬",c:"#8B5CF6"},
+{n:"Agente de Vendas",d:"Qualificação de leads e follow-up multicanal",s:"ativo",t:"automacao",m:"GPT-4o",req:"12,7K",acc:"93,8%",tools:"HubSpot · WhatsApp · Calendly",icon:"🎯",c:"#22D3EE"},
+{n:"Extrator de Faturas",d:"OCR + LLM para documentos fiscais em lote",s:"ativo",t:"automacao",m:"Gemini 2.5 Pro",req:"9,4K",acc:"98,2%",tools:"S3 · Athena · Sheets",icon:"🧾",c:"#34D399"},
+{n:"Copiloto de Código",d:"Revisão de PRs e geração de testes",s:"pausado",t:"automacao",m:"Claude Sonnet 4.5",req:"5,1K",acc:"91,0%",tools:"GitHub · Linear",icon:"⌨️",c:"#FBBF24"},
+{n:"Pesquisador Web",d:"Síntese de fontes com verificação cruzada",s:"ativo",t:"rag",m:"GPT-4o",req:"2,9K",acc:"89,4%",tools:"Browser · Qdrant · RSS",icon:"🔎",c:"#F472B6"},
+{n:"Agente de Agendamento",d:"Marca, remarca e confirma compromissos",s:"pausado",t:"automacao",m:"Gemini 2.5 Flash",req:"1,8K",acc:"97,3%",tools:"Google Calendar · E-mail",icon:"📅",c:"#A78BFA"}];
+function agentCard(a,compact){
+ var status=a.s==="ativo"?'<span class="text-[11px] font-bold px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-400">● ATIVO</span>':'<span class="text-[11px] font-bold px-2 py-1 rounded-full bg-amber-500/15 text-amber-400">● PAUSADO</span>';
+ if(compact) return '<article class="glass !rounded-2xl p-4"><div class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl grid place-items-center text-lg" style="background:'+a.c+'22">'+a.icon+'</span><div class="min-w-0"><p class="font-bold text-sm truncate">'+a.n+'</p><p class="text-xs truncate" style="color:var(--muted)">'+a.m+'</p></div><span class="ml-auto mono text-sm font-bold">'+a.acc+'</span></div></article>';
+ return '<article class="glass agent-card p-5 cursor-pointer" tabindex="0" role="button" aria-label="Expandir '+a.n+'"><div class="flex items-start gap-3"><span class="w-11 h-11 rounded-xl grid place-items-center text-xl shrink-0" style="background:'+a.c+'22">'+a.icon+'</span><div class="min-w-0 flex-1"><div class="flex items-center gap-2 flex-wrap"><h3 class="font-display font-bold">'+a.n+'</h3>'+status+'</div><p class="text-sm mt-0.5" style="color:var(--muted)">'+a.d+'</p></div><span class="chev text-lg" style="color:var(--muted)">⌄</span></div><div class="agent-body"><div class="grid grid-cols-3 gap-3 mt-4 text-center"><div class="p-3 rounded-xl" style="background:rgba(255,255,255,.04)"><p class="mono font-bold">'+a.req+'</p><p class="text-[11px]" style="color:var(--muted)">requisições</p></div><div class="p-3 rounded-xl" style="background:rgba(255,255,255,.04)"><p class="mono font-bold">'+a.acc+'</p><p class="text-[11px]" style="color:var(--muted)">precisão</p></div><div class="p-3 rounded-xl" style="background:rgba(255,255,255,.04)"><p class="mono font-bold text-xs pt-1">'+a.m.split(" ")[0]+'</p><p class="text-[11px]" style="color:var(--muted)">modelo</p></div></div><p class="text-xs mt-3" style="color:var(--muted)">Modelo: <b style="color:var(--text)">'+a.m+'</b> • Ferramentas: '+a.tools+'</p><div class="flex gap-2 mt-4"><button class="px-4 py-2 rounded-full bg-violet-600 text-white text-xs font-bold min-h-[38px]" onclick="event.stopPropagation();toast(\'Abrindo playground de '+a.n+'…\')">Playground</button><button class="px-4 py-2 rounded-full border text-xs font-bold min-h-[38px]" style="border-color:var(--border)" onclick="event.stopPropagation();toast(\'Logs de '+a.n+'\')">Ver logs</button></div></div></article>';
+}
+document.getElementById("featuredAgents").innerHTML=agents.slice(0,3).map(function(a){return agentCard(a,true)}).join("");
+var grid=document.getElementById("agentGrid");
+function renderAgents(f,q){var list=agents.filter(function(a){var okF=f==="all"||a.s===f||a.t===f;var okQ=!q||a.n.toLowerCase().indexOf(q)>-1||a.d.toLowerCase().indexOf(q)>-1;return okF&&okQ});grid.innerHTML=list.map(function(a){return agentCard(a,false)}).join("");document.getElementById("noAgents").classList.toggle("hidden",list.length>0);bindCards();}
+function bindCards(){document.querySelectorAll(".agent-card").forEach(function(c){c.addEventListener("click",function(){c.classList.toggle("expanded")});c.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();c.classList.toggle("expanded")}})});}
+renderAgents("all","");
+document.querySelectorAll("#agentFilters .chip").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("#agentFilters .chip").forEach(function(x){x.classList.remove("active")});b.classList.add("active");renderAgents(b.dataset.filter,"")})});
+document.getElementById("globalSearch").addEventListener("input",function(e){var q=e.target.value.toLowerCase();if(q){goTo("agents");renderAgents("all",q)}else{renderAgents("all","")}});
+/* nav */
+function goTo(id){document.querySelectorAll(".section").forEach(function(s){s.classList.remove("active")});document.getElementById("sec-"+id).classList.add("active");document.querySelectorAll(".navbtn[data-target]").forEach(function(b){b.classList.toggle("active",b.dataset.target===id)});window.scrollTo({top:0,behavior:"smooth"});if(window.gsap)gsap.fromTo("#sec-"+id,{opacity:0,y:14},{opacity:1,y:0,duration:.45,ease:"power2.out"})}
+document.querySelectorAll(".navbtn[data-target]").forEach(function(b){b.addEventListener("click",function(){goTo(b.dataset.target)})});
+/* counters + period */
+var mult=1;
+function animateCounts(){document.querySelectorAll(".count").forEach(function(el){var base=parseFloat(el.dataset.base)*mult,dec=parseInt(el.dataset.dec||"0"),o={v:0};if(window.gsap){gsap.to(o,{v:base,duration:1.2,ease:"power2.out",onUpdate:function(){el.textContent=o.v.toLocaleString("pt-BR",{minimumFractionDigits:dec,maximumFractionDigits:dec})}})}else{el.textContent=base.toLocaleString("pt-BR")}})}
+animateCounts();
+document.querySelectorAll(".period-chip").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".period-chip").forEach(function(x){x.classList.remove("active")});b.classList.add("active");mult=parseFloat(b.dataset.mult);animateCounts()})});
+document.getElementById("periodSel").addEventListener("change",function(){toast("Período atualizado")});
+/* theme */
+var dark=true;
+document.getElementById("themeBtn").addEventListener("click",function(){dark=!dark;document.documentElement.setAttribute("data-theme",dark?"dark":"light");this.firstChild.textContent=dark?"☾ ":"☀ ";toast(dark?"Tema escuro ativado":"Tema claro ativado")});
+/* bars */
+var bars=[62,78,55,88,96,44,70],bd=document.getElementById("barChart");
+bars.forEach(function(v,i){var d=document.createElement("div");d.className="flex-1 rounded-t-xl bar-col";d.style.cssText="height:"+v+"%;background:linear-gradient(180deg,#8B5CF6,#22D3EE);opacity:"+(0.45+v/160);d.title=v+"K";bd.appendChild(d)});
+if(window.gsap)gsap.from(".bar-col",{scaleY:0,transformOrigin:"bottom",stagger:.07,duration:.8,ease:"power3.out"});
+/* latency */
+var lat=[["/v1/chat/completions",342],["/v1/embeddings",96],["/v1/rag/query",618],["/v1/agents/run",1240],["/v1/documents/index",890]];
+document.getElementById("latencyList").innerHTML=lat.map(function(l){var p=Math.min(100,l[1]/14);var col=l[1]<400?"#34D399":l[1]<800?"#FBBF24":"#F472B6";return '<div><div class="flex justify-between text-sm mb-1.5"><span class="mono text-xs sm:text-sm">'+l[0]+'</span><b class="mono">'+l[1]+'ms</b></div><div class="bar"><i style="width:'+p+'%;background:'+col+'"></i></div></div>'}).join("");
+/* line draw */
+var lp=document.getElementById("linePath");if(lp&&window.gsap){var len=lp.getTotalLength();lp.style.strokeDasharray=len;lp.style.strokeDashoffset=len;gsap.to(lp,{strokeDashoffset:0,duration:1.8,ease:"power2.out"})}
+if(window.gsap){gsap.from(".kpi",{y:22,opacity:0,stagger:.08,duration:.6,ease:"power2.out"});gsap.from("#sidebar",{x:-24,opacity:0,duration:.6,ease:"power2.out"})}
+/* RAG */
+document.getElementById("runRag").addEventListener("click",function(){
+ var steps=document.querySelectorAll(".rag-step"),ans=document.getElementById("ragAnswer");ans.classList.add("hidden");
+ var labels=["1.248 docs lidos","3.912 chunks criados","vetores 1536d gerados","8 chunks • score 0,94","resposta pronta ✓"];
+ steps.forEach(function(s){s.style.borderColor="";s.style.boxShadow="";s.querySelector(".rag-status").textContent="aguardando";s.querySelector(".rag-status").style.color=""});
+ steps.forEach(function(s,i){setTimeout(function(){s.style.borderColor="#8B5CF6";s.style.boxShadow="0 0 0 1px #8B5CF6, 0 12px 32px -12px rgba(139,92,246,.5)";var st=s.querySelector(".rag-status");st.textContent="processando…";st.style.color="#A78BFA"},i*550);setTimeout(function(){var st=s.querySelector(".rag-status");st.textContent=labels[i];st.style.color="#34D399";if(i===steps.length-1){ans.classList.remove("hidden");if(window.gsap)gsap.from(ans,{y:12,opacity:0,duration:.5})}},i*550+480)});
+});
+/* settings */
+document.querySelectorAll("[data-toggle]").forEach(function(t){t.addEventListener("click",function(){t.classList.toggle("on")})});
+document.getElementById("tempRange").addEventListener("input",function(e){document.getElementById("tempVal").textContent=(e.target.value/100).toFixed(1).replace(".",",")});
+document.getElementById("copyKey").addEventListener("click",function(){var m=document.getElementById("copyMsg");if(navigator.clipboard)navigator.clipboard.writeText("pulse_live_demo_4f2a").catch(function(){});m.textContent="✓ Chave copiada (demonstração)";setTimeout(function(){m.textContent=""},2500)});
+document.getElementById("newAgentBtn").addEventListener("click",function(){goTo("agents");toast("Use os filtros para explorar os agentes da demo")});
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");t.style.opacity="1";t.style.transform="translate(-50%,0)";clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity="0";t.style.transform="translate(-50%,12px)";t.classList.remove("show")},2400)}
+</script>
+</body>
+</html>
